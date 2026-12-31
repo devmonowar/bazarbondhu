@@ -121,8 +121,8 @@ img { display: block; }
 }
 .hero-background { position: absolute; inset: 0; }
 .hero-background img {
-  position: absolute; right: 3%; bottom: 0; height: 94%;
-  max-width: 48%; object-fit: contain; object-position: bottom right;
+  position: absolute; right: 0; bottom: 0; height: 100%;
+  width: 54%; max-width: 54%; object-fit: cover; object-position: center;
 }
 .hero-shade {
   position: absolute; inset: 0;
@@ -436,7 +436,7 @@ img { display: block; }
   .cart-button span { display: none; }
   .icon-button { padding: 10px; }
   .hero { min-height: 500px; }
-  .hero-background img { right: -22%; height: 72%; max-width: 85%; opacity: .38; }
+  .hero-background img { right: 0; height: 100%; width: 100%; max-width: 100%; opacity: .42; }
   .hero-shade { background: linear-gradient(90deg, rgba(12,48,31,.82), rgba(16,63,39,.45)); }
   .hero-content { width: 100%; padding: 56px 20px; }
   .hero h1 { font-size: 48px; }

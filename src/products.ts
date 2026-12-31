@@ -18,19 +18,19 @@
 // ============================================================
 
 export const categories = [
-  { name: "মুদি", en: "Grocery Essentials", image: "images/grocery.svg" },
-  { name: "তাজা পণ্য", en: "Fresh Products", image: "images/fresh.svg" },
-  { name: "দুগ্ধ ও বেকারি", en: "Dairy & Bakery", image: "images/dairy.svg" },
+  { name: "মুদি", en: "Grocery Essentials", image: "images/grocery.jpg" },
+  { name: "তাজা পণ্য", en: "Fresh Products", image: "images/fresh.jpg" },
+  { name: "দুগ্ধ ও বেকারি", en: "Dairy & Bakery", image: "images/dairy.jpg" },
   {
     name: "শুকনো খাবার ও পানীয়",
     en: "Snacks & Drinks",
-    image: "images/snacks.svg",
+    image: "images/snacks.jpg",
   },
-  { name: "ঘরোয়া পণ্য", en: "Home Essentials", image: "images/household.svg" },
+  { name: "ঘরোয়া পণ্য", en: "Home Essentials", image: "images/household.jpg" },
   {
     name: "ব্যক্তিগত যত্ন ও শিশু পণ্য",
     en: "Personal & Baby Care",
-    image: "images/personal-care.svg",
+    image: "images/personal-care.jpg",
   },
 ] as const;
 
@@ -56,7 +56,7 @@ export const products: Product[] = [
     category: "মুদি",
     price: null,
     unit: "কেজি",
-    image: "images/grocery.svg",
+    image: "images/product-rice.jpg",
     description: "প্রতিদিনের খাবারের জন্য চাল। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
     featured: true,
   },
@@ -66,7 +66,7 @@ export const products: Product[] = [
     category: "মুদি",
     price: null,
     unit: "কেজি",
-    image: "images/grocery.svg",
+    image: "images/product-dal.jpg",
     description: "নিত্যপ্রয়োজনীয় ডাল। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -75,7 +75,7 @@ export const products: Product[] = [
     category: "মুদি",
     price: null,
     unit: "লিটার",
-    image: "images/grocery.svg",
+    image: "images/product-oil.jpg",
     description: "রান্নার তেল। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 
@@ -86,7 +86,7 @@ export const products: Product[] = [
     category: "তাজা পণ্য",
     price: null,
     unit: "কেজি",
-    image: "images/fresh.svg",
+    image: "images/product-vegetables.jpg",
     description: "মৌসুমি শাকসবজি। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
     featured: true,
   },
@@ -96,7 +96,7 @@ export const products: Product[] = [
     category: "তাজা পণ্য",
     price: null,
     unit: "কেজি",
-    image: "images/fresh.svg",
+    image: "images/product-fruit.jpg",
     description: "তাজা ফল। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -105,7 +105,7 @@ export const products: Product[] = [
     category: "তাজা পণ্য",
     price: null,
     unit: "হালি",
-    image: "images/fresh.svg",
+    image: "images/product-eggs.jpg",
     description: "ডিম। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 
@@ -116,7 +116,7 @@ export const products: Product[] = [
     category: "দুগ্ধ ও বেকারি",
     price: null,
     unit: "লিটার",
-    image: "images/dairy.svg",
+    image: "images/product-milk.jpg",
     description: "দুধ। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
     featured: true,
   },
@@ -126,7 +126,7 @@ export const products: Product[] = [
     category: "দুগ্ধ ও বেকারি",
     price: null,
     unit: "পিস",
-    image: "images/dairy.svg",
+    image: "images/product-doi.jpg",
     description: "দই। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -135,7 +135,7 @@ export const products: Product[] = [
     category: "দুগ্ধ ও বেকারি",
     price: null,
     unit: "প্যাকেট",
-    image: "images/dairy.svg",
+    image: "images/product-bread.jpg",
     description: "পাউরুটি। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 
@@ -146,7 +146,7 @@ export const products: Product[] = [
     category: "শুকনো খাবার ও পানীয়",
     price: null,
     unit: "প্যাকেট",
-    image: "images/snacks.svg",
+    image: "images/product-biscuits.jpg",
     description: "বিস্কুট। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -155,7 +155,7 @@ export const products: Product[] = [
     category: "শুকনো খাবার ও পানীয়",
     price: null,
     unit: "প্যাকেট",
-    image: "images/snacks.svg",
+    image: "images/product-noodles.jpg",
     description: "নুডলস। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
     featured: true,
   },
@@ -165,7 +165,7 @@ export const products: Product[] = [
     category: "শুকনো খাবার ও পানীয়",
     price: null,
     unit: "প্যাকেট",
-    image: "images/snacks.svg",
+    image: "images/product-tea.jpg",
     description: "চা পাতা। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 
@@ -176,7 +176,7 @@ export const products: Product[] = [
     category: "ঘরোয়া পণ্য",
     price: null,
     unit: "পিস",
-    image: "images/household.svg",
+    image: "images/product-soap.jpg",
     description: "সাবান। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -185,7 +185,7 @@ export const products: Product[] = [
     category: "ঘরোয়া পণ্য",
     price: null,
     unit: "প্যাকেট",
-    image: "images/household.svg",
+    image: "images/product-detergent.jpg",
     description: "কাপড় ধোয়ার ডিটারজেন্ট। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -194,7 +194,7 @@ export const products: Product[] = [
     category: "ঘরোয়া পণ্য",
     price: null,
     unit: "প্যাকেট",
-    image: "images/household.svg",
+    image: "images/product-tissue.jpg",
     description: "টিস্যু। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 
@@ -205,7 +205,7 @@ export const products: Product[] = [
     category: "ব্যক্তিগত যত্ন ও শিশু পণ্য",
     price: null,
     unit: "পিস",
-    image: "images/personal-care.svg",
+    image: "images/product-shampoo.jpg",
     description: "শ্যাম্পু। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
     featured: true,
   },
@@ -215,7 +215,7 @@ export const products: Product[] = [
     category: "ব্যক্তিগত যত্ন ও শিশু পণ্য",
     price: null,
     unit: "পিস",
-    image: "images/personal-care.svg",
+    image: "images/product-toothpaste.jpg",
     description: "টুথপেস্ট। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
   {
@@ -224,7 +224,7 @@ export const products: Product[] = [
     category: "ব্যক্তিগত যত্ন ও শিশু পণ্য",
     price: null,
     unit: "প্যাকেট",
-    image: "images/personal-care.svg",
+    image: "images/personal-care.jpg",
     description: "শিশুদের ডায়াপার। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 ];

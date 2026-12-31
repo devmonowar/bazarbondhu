@@ -691,7 +691,7 @@ function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero-background">
-            <img src={asset("images/hero-grocery.svg")} alt="নিত্যপণ্যের সংগ্রহ" />
+            <img src={asset("images/hero-grocery.jpg")} alt="নিত্যপণ্যের সংগ্রহ" />
           </div>
           <div className="hero-shade" />
           <div className="hero-content">
@@ -869,7 +869,7 @@ function App() {
         <section
           className="feature-banner"
           style={{
-            backgroundImage: `linear-gradient(90deg, rgba(13,58,35,.93), rgba(13,58,35,.56)), url(${asset("images/hero-grocery.svg")})`,
+            backgroundImage: `linear-gradient(90deg, rgba(13,58,35,.93), rgba(13,58,35,.56)), url(${asset("images/hero-grocery.jpg")})`,
           }}
         >
           <div className="feature-content">
