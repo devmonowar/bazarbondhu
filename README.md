@@ -83,4 +83,4 @@ GitHub Pages-এ deploy করবে।
 **Source: GitHub Actions** বেছে নিতে হতে পারে।
 
 এরপর website পাওয়া যাবে:
-`https://devmonowar.github.io/bazarbondhu/`
+`https://devmonowar.com/bazarbondhu/`
