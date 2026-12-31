@@ -717,13 +717,6 @@ function App() {
               <span /> আপনার প্রয়োজন, আমাদের আয়োজন
             </div>
           </div>
-          <div className="hero-badge">
-            <ShoppingBasket size={25} />
-            <div>
-              <strong>{siteConfig.shopName}</strong>
-              <small>Everyday Essentials</small>
-            </div>
-          </div>
         </section>
 
         <section className="intro">
