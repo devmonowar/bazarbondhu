@@ -7,6 +7,7 @@ personal / practice e-commerce website।
 - Mobile-first, responsive, বাংলা ভাষা
 - কোনো backend বা database নেই
 - GitHub Pages-এ ফ্রি হোস্টিংয়ের জন্য তৈরি
+- পুরো site-এ `noindex, nofollow` দেওয়া আছে
 
 ## যা যা কাজ করে
 
