@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-label="Personal Care">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e8f7"/><stop offset="1" stop-color="#d9bde8"/></linearGradient></defs>
+<rect width="960" height="640" fill="url(#g)"/>
+<circle cx="830" cy="105" r="150" fill="#ffffff" opacity=".16"/><circle cx="95" cy="545" r="170" fill="#ffffff" opacity=".14"/>
+<circle cx="150" cy="130" r="12" fill="#ffffff" opacity=".5"/><circle cx="205" cy="95" r="8" fill="#ffffff" opacity=".45"/><circle cx="790" cy="520" r="11" fill="#ffffff" opacity=".45"/>
+<ellipse cx="480" cy="515" rx="275" ry="42" fill="#000000" opacity=".12"/>
+<path d="M430 190 h110 v250 a28 28 0 0 1-28 28 h-54 a28 28 0 0 1-28-28z" fill="#ffffff"/><rect x="455" y="140" width="60" height="55" rx="10" fill="#7a4a9e"/>
+    <rect x="452" y="300" width="66" height="95" rx="12" fill="#7a4a9e" opacity=".32"/>
+    <path d="M580 470 v-170 q0-45 55-45 q55 0 55 45 v170z" fill="#ffffff"/><path d="M580 350 h110" stroke="#7a4a9e" stroke-width="13"/>
+<rect x="330" y="545" width="300" height="52" rx="26" fill="#ffffff" opacity=".92"/>
+<text x="480" y="580" text-anchor="middle" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#164b34">Personal Care</text>
+</svg>
