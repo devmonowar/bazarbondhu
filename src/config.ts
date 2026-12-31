@@ -8,8 +8,8 @@ export const siteConfig = {
   tagline: "আপনার বাজারের সঙ্গী",
 
   // WhatsApp নম্বর দেশের কোডসহ, + বা স্পেস ছাড়া লিখুন।
-  // উদাহরণ: "8801XXXXXXXXX"-এর জায়গায় আসল নম্বর বসান।
-  whatsappNumber: "8801XXXXXXXXX",
+  // উদাহরণ: "8801963252787"-এর জায়গায় আসল নম্বর বসান।
+  whatsappNumber: "8801963252787",
 
   // Facebook Page-এর Messenger লিংক বসান।
   // উদাহরণ: "https://m.me/your-page-username"
