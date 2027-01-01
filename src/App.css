@@ -122,11 +122,13 @@ img { display: block; }
 .hero-background { position: absolute; inset: 0; }
 .hero-background img {
   position: absolute; right: 0; bottom: 0; height: 100%;
-  width: 54%; max-width: 54%; object-fit: cover; object-position: center;
+  width: 58%; max-width: 58%; object-fit: cover; object-position: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 22%);
 }
 .hero-shade {
   position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(12,48,31,.55), rgba(16,63,39,.12) 55%, transparent 75%);
+  background: linear-gradient(90deg, rgba(12,48,31,.55), rgba(16,63,39,.18) 50%, transparent 72%);
 }
 .hero-content {
   position: relative; z-index: 2; width: min(640px, 92%);
@@ -436,7 +438,7 @@ img { display: block; }
   .cart-button span { display: none; }
   .icon-button { padding: 10px; }
   .hero { min-height: 500px; }
-  .hero-background img { right: 0; height: 100%; width: 100%; max-width: 100%; opacity: .42; }
+  .hero-background img { right: 0; height: 100%; width: 100%; max-width: 100%; opacity: .42; -webkit-mask-image: none; mask-image: none; }
   .hero-shade { background: linear-gradient(90deg, rgba(12,48,31,.82), rgba(16,63,39,.45)); }
   .hero-content { width: 100%; padding: 56px 20px; }
   .hero h1 { font-size: 48px; }
