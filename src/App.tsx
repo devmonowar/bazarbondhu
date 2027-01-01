@@ -1145,7 +1145,7 @@ function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero-background">
-            <img src={asset("images/hero-grocery.jpg")} alt="নিত্যপণ্যের সংগ্রহ" />
+            <img src={asset("images/hero-basket.webp")} alt="নিত্যপণ্যের সংগ্রহ" />
           </div>
           <div className="hero-shade" />
           <div className="hero-content">
