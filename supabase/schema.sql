@@ -381,7 +381,7 @@ from (values
   ('টিস্যু','ঘরোয়া পণ্য','বক্স','images/product-tissue.jpg','টিস্যু পেপার।',false,15),
   ('শ্যাম্পু','ব্যক্তিগত যত্ন ও শিশু পণ্য','বোতল','images/product-shampoo.jpg','শ্যাম্পু।',true,16),
   ('টুথপেস্ট','ব্যক্তিগত যত্ন ও শিশু পণ্য','টি','images/product-toothpaste.jpg','টুথপেস্ট।',false,17),
-  ('ডায়াপার','ব্যক্তিগত যত্ন ও শিশু পণ্য','প্যাকেট','images/personal-care.jpg','শিশুদের ডায়াপার।',false,18)
+  ('ডায়াপার','ব্যক্তিগত যত্ন ও শিশু পণ্য','প্যাকেট','images/product-diaper.jpg','শিশুদের ডায়াপার।',false,18)
 ) as v(name, category_name, unit, image_url, description, featured, sort_order)
 join public.categories c on c.name = v.category_name
 where not exists (select 1 from public.products p where p.name = v.name);

@@ -235,7 +235,7 @@ export const products: Product[] = [
     category: "ব্যক্তিগত যত্ন ও শিশু পণ্য",
     price: null,
     unit: "প্যাকেট",
-    image: "images/personal-care.jpg",
+    image: "images/product-diaper.jpg",
     description: "শিশুদের ডায়াপার। আসল পণ্যের নাম ও বিবরণ এখানে বসান।",
   },
 ];
