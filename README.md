@@ -84,3 +84,17 @@ GitHub Pages-এ deploy করবে।
 
 এরপর website পাওয়া যাবে:
 `https://devmonowar.com/bazarbondhu/`
+
+## Full system (Supabase) চালু করা
+
+Code তৈরি আছে, শুধু Supabase connect করলেই live হবে:
+
+1. supabase.com-এ account খুলে `bazarbondhu` নামে Free project তৈরি করুন (region: Singapore)। Database password লিখে রাখুন, কাউকে পাঠাবেন না।
+2. Dashboard → SQL Editor-এ `supabase/schema.sql`-এর পুরো লেখা paste করে Run করুন (table, security, ৬ category ও ১৮ পণ্যের seed তৈরি হবে)।
+3. Settings → API থেকে **Project URL** ও **anon public** key নিয়ে `src/config.ts`-এ `supabaseUrl` ও `supabaseAnonKey`-তে বসান। **service_role key কখনো বসাবেন না।**
+4. Authentication → Users-এ নিজের email দিয়ে account তৈরি করুন, তারপর schema.sql-এর শেষের admin query চালিয়ে নিজেকে admin করুন।
+5. Site-এ `#admin` খুলে পণ্যের দাম, bKash/Nagad নম্বর ও delivery charge বসান।
+
+Payment: customer bKash/Nagad-এ টাকা পাঠিয়ে TrxID জমা দেবে; admin নিজের app-এ মিলিয়ে Approve করলেই payment paid হবে। বাকি সব automation।
+
+বিস্তারিত পরিকল্পনা: `PROPOSAL-full-system.md`

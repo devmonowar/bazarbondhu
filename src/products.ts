@@ -17,7 +17,15 @@
 // আসল পণ্যের নাম, দাম ও ছবি নিজে বসিয়ে নিন।
 // ============================================================
 
-export const categories = [
+export interface Category {
+  id?: number;
+  name: string;
+  en: string;
+  image: string;
+  sortOrder?: number;
+}
+
+export const categories: Category[] = [
   { name: "মুদি", en: "Grocery Essentials", image: "images/grocery.jpg" },
   { name: "তাজা পণ্য", en: "Fresh Products", image: "images/fresh.jpg" },
   { name: "দুগ্ধ ও বেকারি", en: "Dairy & Bakery", image: "images/dairy.jpg" },
@@ -32,9 +40,9 @@ export const categories = [
     en: "Personal & Baby Care",
     image: "images/personal-care.jpg",
   },
-] as const;
+ ];
 
-export type CategoryName = (typeof categories)[number]["name"];
+export type CategoryName = string;
 
 export interface Product {
   id: number;
@@ -46,6 +54,9 @@ export interface Product {
   image: string;
   description: string;
   featured?: boolean;
+  inStock?: boolean;
+  categoryId?: number | null;
+  sortOrder?: number;
 }
 
 export const products: Product[] = [

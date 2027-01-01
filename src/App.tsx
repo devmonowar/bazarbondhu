@@ -16,14 +16,32 @@ import {
   ShoppingBasket,
   ShoppingCart,
   Trash2,
+  User,
   X,
 } from "lucide-react";
-import { categories, products, type Product } from "./products";
 import {
-  isMessengerConfigured,
-  isWhatsappConfigured,
-  siteConfig,
-} from "./config";
+  categories as staticCategories,
+  products as staticProducts,
+  type Category,
+  type Product,
+} from "./products";
+import {
+  createOrder,
+  fetchCatalog,
+  isConfigured,
+  isValidWhatsapp,
+  paymentMethodLabel,
+  signOut,
+  submitPayment,
+  useAuth,
+  type PaymentMethod,
+  type PlacedOrder,
+  type ShopSettings,
+} from "./supabase";
+import Admin from "./Admin";
+import Account from "./Account";
+import AuthForm from "./AuthForm";
+import { isMessengerConfigured, siteConfig } from "./config";
 import "./App.css";
 
 /** GitHub Pages-এর sub-path-এও ছবি যেন ঠিকমতো লোড হয় */
@@ -59,21 +77,25 @@ function App() {
   const [cart, setCart] = useState<CartLine[]>(() => {
     const saved = load<unknown>("bazarbondhu-cart", []);
     if (!Array.isArray(saved)) return [];
-    return saved.filter(
-      (l): l is CartLine =>
-        typeof l === "object" &&
-        l !== null &&
-        products.some((p) => p.id === (l as CartLine).id) &&
-        Number.isInteger((l as CartLine).qty) &&
-        (l as CartLine).qty > 0,
-    );
+    // Catalog load হওয়ার আগে ফেলবেন না — DB পণ্য (id>18) হারিয়ে যাবে।
+    // এখানে শুধু আকার যাচাই; আসল যাচাই catalog আসার পর।
+    return saved
+      .filter(
+        (l): l is CartLine =>
+          typeof l === "object" &&
+          l !== null &&
+          Number.isInteger((l as CartLine).id) &&
+          (l as CartLine).id > 0 &&
+          Number.isInteger((l as CartLine).qty) &&
+          (l as CartLine).qty > 0,
+      )
+      .map((l) => ({ id: l.id, qty: Math.min(100, l.qty) }));
   });
   const [favorites, setFavorites] = useState<number[]>(() => {
     const saved = load<unknown>("bazarbondhu-favorites", []);
     if (!Array.isArray(saved)) return [];
     return saved.filter(
-      (id): id is number =>
-        typeof id === "number" && products.some((p) => p.id === id),
+      (id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0,
     );
   });
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -89,6 +111,38 @@ function App() {
     note: "",
   });
   const [formError, setFormError] = useState("");
+  const [catalog, setCatalog] = useState<{
+    categories: Category[];
+    products: Product[];
+    settings: ShopSettings | null;
+    fromDb: boolean;
+    source: "db" | "static";
+  }>({
+    categories: staticCategories,
+    products: staticProducts,
+    settings: null,
+    fromDb: false,
+    source: "static",
+  });
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const products = catalog.products;
+  const categories = catalog.categories;
+  const settings = catalog.settings;
+  const {
+    user,
+    profile,
+    loading: authLoading,
+    passwordRecovery,
+    clearPasswordRecovery,
+  } = useAuth();
+  const [route, setRoute] = useState(() => window.location.hash);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [accountMenu, setAccountMenu] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [placing, setPlacing] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
+  const [trx, setTrx] = useState({ sender: "", trxId: "" });
+  const [trxDone, setTrxDone] = useState(false);
   const toastTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -111,11 +165,44 @@ function App() {
   }, [favorites]);
 
   useEffect(() => {
+    let alive = true;
+    fetchCatalog().then((c) => {
+      if (!alive) return;
+      setCatalog(c);
+      setCatalogLoaded(true);
+      // Catalog নিশ্চিত হলে তবেই cart/favorites যাচাই।
+      // DB বন্ধ থাকলে (static fallback) DB পণ্য ফেলা যাবে না।
+      if (!isConfigured || c.fromDb) {
+        const ids = new Set(c.products.map((p) => p.id));
+        setCart((prev) => prev.filter((l) => ids.has(l.id)));
+        setFavorites((prev) => prev.filter((id) => ids.has(id)));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(window.location.hash);
+      setAccountMenu(false);
+      if (window.location.hash === "#admin" || window.location.hash === "#account") {
+        window.scrollTo({ top: 0 });
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setCartOpen(false);
         setSelected(null);
         setMobileMenu(false);
+        setAuthOpen(false);
+        setAccountMenu(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -145,6 +232,21 @@ function App() {
   const hasUnpriced = cartLines.some((l) => l.product.price === null);
   const hasPriced = cartLines.some((l) => l.product.price !== null);
 
+  const bkashReady = Boolean(settings?.bkash_number?.trim());
+  const nagadReady = Boolean(settings?.nagad_number?.trim());
+  const paymentOptionDisabled = (m: PaymentMethod) =>
+    (m === "bkash" && !bkashReady) ||
+    (m === "nagad" && !nagadReady) ||
+    (m !== "cod" && hasUnpriced);
+
+  useEffect(() => {
+    if (paymentMethod !== "cod" && paymentOptionDisabled(paymentMethod)) {
+      setPaymentMethod("cod");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentMethod, bkashReady, nagadReady, hasUnpriced]);
+
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = products.filter((p) => {
@@ -172,18 +274,23 @@ function App() {
       });
     }
     return sorted;
-  }, [activeCategory, search, sort, onlyFavorites, favorites]);
+  }, [activeCategory, search, sort, onlyFavorites, favorites, products]);
 
   const featured = products.filter((p) => p.featured);
 
   const addToCart = (id: number, qty = 1) => {
+    const target = products.find((x) => x.id === id);
+    if (target && target.inStock === false) {
+      showToast("এই পণ্যটি এখন stock-এ নেই");
+      return;
+    }
     setCart((prev) => {
       const found = prev.find((l) => l.id === id);
       if (found)
         return prev.map((l) =>
-          l.id === id ? { ...l, qty: l.qty + qty } : l,
+          l.id === id ? { ...l, qty: Math.min(100, l.qty + qty) } : l,
         );
-      return [...prev, { id, qty }];
+      return [...prev, { id, qty: Math.min(100, qty) }];
     });
     const p = products.find((x) => x.id === id);
     showToast(`${p?.name ?? "পণ্য"} কার্টে যোগ হয়েছে`);
@@ -193,7 +300,9 @@ function App() {
     setCart((prev) =>
       qty <= 0
         ? prev.filter((l) => l.id !== id)
-        : prev.map((l) => (l.id === id ? { ...l, qty } : l)),
+        : prev.map((l) =>
+            l.id === id ? { ...l, qty: Math.min(100, qty) } : l,
+          ),
     );
   };
 
@@ -215,14 +324,17 @@ function App() {
   };
 
   const openWhatsApp = (message: string) => {
-    if (!isWhatsappConfigured) {
+    const waNumber = isValidWhatsapp(settings?.whatsapp_number)
+      ? settings!.whatsapp_number.trim()
+      : siteConfig.whatsappNumber;
+    if (!isValidWhatsapp(waNumber)) {
       setNotice(
         "WhatsApp নম্বর এখনো বসানো হয়নি। src/config.ts ফাইলে আসল নম্বর বসালে এই বোতাম কাজ করবে।",
       );
       return;
     }
     window.open(
-      `https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(message)}`,
+      `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );
@@ -306,6 +418,75 @@ function App() {
     if (validateCheckout()) openMessenger(orderMessage());
   };
 
+  const placeOnlineOrder = async () => {
+    if (!validateCheckout()) return;
+    setPlacing(true);
+    setFormError("");
+    try {
+      const order = await createOrder({
+        name: checkout.name.trim(),
+        phone: checkout.phone.trim(),
+        address: checkout.address.trim(),
+        note: checkout.note.trim(),
+        paymentMethod,
+        items: cartLines.map((l) => ({
+          product_id: l.product.id,
+          quantity: l.qty,
+        })),
+      });
+      setPlacedOrder(order);
+      setTrxDone(false);
+      setCart([]);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setFormError(
+        msg && /[\u0980-\u09FF]/.test(msg)
+          ? msg
+          : "অর্ডার দেওয়া যায়নি। আবার চেষ্টা করুন, অথবা WhatsApp-এ অর্ডার করুন।",
+      );
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const sendTrx = async () => {
+    if (!placedOrder) return;
+    if (!trx.sender.trim() || !trx.trxId.trim()) {
+      setFormError("যে নম্বর থেকে টাকা পাঠিয়েছেন ও TrxID — দুটোই দিন।");
+      return;
+    }
+    setPlacing(true);
+    setFormError("");
+    try {
+      await submitPayment({
+        orderId: placedOrder.id,
+        method: paymentMethod,
+        senderNumber: trx.sender.trim(),
+        trxId: trx.trxId.trim(),
+      });
+      setTrxDone(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setFormError(
+        /duplicate|unique/i.test(msg)
+          ? "এই TrxID আগেই ব্যবহার হয়েছে। ঠিক TrxID দিন।"
+          : msg && /[\u0980-\u09FF]/.test(msg)
+            ? msg
+            : "TrxID জমা দেওয়া যায়নি। আবার চেষ্টা করুন।",
+      );
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const closeCart = () => {
+    setCartOpen(false);
+    setPlacedOrder(null);
+    setTrx({ sender: "", trxId: "" });
+    setTrxDone(false);
+    setFormError("");
+  };
+
   const priceLabel = (p: Product) =>
     p.price !== null ? (
       <>
@@ -330,6 +511,9 @@ function App() {
           <img src={asset(product.image)} alt={product.name} loading="lazy" />
         </button>
         {product.featured && <span className="featured-badge">বাছাই করা</span>}
+        {product.inStock === false && (
+          <span className="stock-badge">Stock নেই</span>
+        )}
         <button
           className={`favorite ${favorites.includes(product.id) ? "liked" : ""}`}
           onClick={() => toggleFavorite(product.id)}
@@ -344,8 +528,13 @@ function App() {
             fill={favorites.includes(product.id) ? "currentColor" : "none"}
           />
         </button>
-        <button className="add-cart" onClick={() => addToCart(product.id)}>
-          <Plus size={17} /> কার্টে যোগ করুন
+        <button
+          className="add-cart"
+          disabled={product.inStock === false}
+          onClick={() => addToCart(product.id)}
+        >
+          <Plus size={17} />{" "}
+          {product.inStock === false ? "Stock নেই" : "কার্টে যোগ করুন"}
         </button>
       </div>
       <div className="product-info">
@@ -375,6 +564,41 @@ function App() {
       </div>
     </article>
   );
+
+  if (route === "#admin" || route === "#account") {
+    return (
+      <div className="site">
+        {route === "#admin" ? (
+          <Admin user={user} profile={profile} loading={authLoading} />
+        ) : (
+          <Account user={user} profile={profile} loading={authLoading} />
+        )}
+        {passwordRecovery && (
+          <div className="overlay">
+            <div className="auth-modal" role="dialog" aria-label="নতুন password">
+              <button
+                className="modal-close"
+                onClick={clearPasswordRecovery}
+                aria-label="বন্ধ করুন"
+              >
+                <X />
+              </button>
+              <h3>নতুন password বসান</h3>
+              <AuthForm
+                passwordRecovery
+                onRecoveryDone={clearPasswordRecovery}
+              />
+            </div>
+          </div>
+        )}
+        {toast && (
+          <div className="toast" role="status">
+            <Check size={17} /> {toast}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="site">
@@ -420,6 +644,36 @@ function App() {
           </div>
 
           <div className="header-actions">
+            {isConfigured && (
+            <div className="account-wrap">
+              <button
+                className="icon-button account-button"
+                onClick={() =>
+                  user ? setAccountMenu(!accountMenu) : setAuthOpen(true)
+                }
+                aria-label={user ? "আমার account" : "Login করুন"}
+              >
+                <User size={21} />
+                <span>{user ? profile?.name?.split(" ")[0] || "Account" : "Login"}</span>
+              </button>
+              {user && accountMenu && (
+                <div className="account-menu">
+                  <a href="#account">আমার অর্ডার</a>
+                  {profile?.role === "admin" && (
+                    <a href="#admin">Admin Dashboard</a>
+                  )}
+                  <button
+                    onClick={() => {
+                      setAccountMenu(false);
+                      void signOut();
+                    }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+            )}
             <button
               className={`icon-button ${onlyFavorites ? "active" : ""}`}
               onClick={() => {
@@ -464,9 +718,42 @@ function App() {
         </div>
       )}
 
+      {(authOpen || passwordRecovery) && (
+        <div
+          className="overlay"
+          onClick={() => {
+            if (!passwordRecovery) setAuthOpen(false);
+          }}
+        >
+          <div
+            className="auth-modal"
+            role="dialog"
+            aria-label="Login"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              onClick={() => {
+                setAuthOpen(false);
+                clearPasswordRecovery();
+              }}
+              aria-label="বন্ধ করুন"
+            >
+              <X />
+            </button>
+            <h3>{passwordRecovery ? "নতুন password বসান" : "আপনার account"}</h3>
+            <AuthForm
+              passwordRecovery={passwordRecovery}
+              onRecoveryDone={clearPasswordRecovery}
+              onDone={() => setAuthOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Cart drawer */}
       {cartOpen && (
-        <div className="overlay" onClick={() => setCartOpen(false)}>
+        <div className="overlay" onClick={closeCart}>
           <aside
             className="cart-panel"
             role="dialog"
@@ -475,12 +762,84 @@ function App() {
           >
             <div className="cart-heading">
               <h3>আপনার শপিং কার্ট</h3>
-              <button onClick={() => setCartOpen(false)} aria-label="কার্ট বন্ধ করুন">
+              <button onClick={closeCart} aria-label="কার্ট বন্ধ করুন">
                 <X />
               </button>
             </div>
 
-            {cartLines.length === 0 ? (
+            {placedOrder ? (
+              <div className="order-success">
+                <Check size={42} />
+                <h4>অর্ডার হয়ে গেছে!</h4>
+                <p>
+                  অর্ডার নম্বর: <strong>{placedOrder.order_no}</strong>
+                </p>
+                <p>মোট: <strong>{taka(placedOrder.total)}</strong>
+                  {placedOrder.delivery_charge > 0 &&
+                    ` (ডেলিভারি চার্জ ${taka(placedOrder.delivery_charge)}সহ)`}
+                </p>
+                {paymentMethod === "cod" ? (
+                  <p>পণ্য হাতে পেয়ে টাকা পরিশোধ করুন। ধন্যবাদ!</p>
+                ) : trxDone ? (
+                  <p>
+                    TrxID জমা হয়েছে। আমরা যাচাই করে অর্ডার নিশ্চিত করব।
+                    ধন্যবাদ!
+                  </p>
+                ) : (
+                  <div className="trx-form">
+                    <p>
+                      {paymentMethodLabel[paymentMethod]}-এ{" "}
+                      <strong>{taka(placedOrder.total)}</strong> পাঠান এই
+                      নম্বরে:{" "}
+                      <strong>
+                        {(paymentMethod === "bkash"
+                          ? settings?.bkash_number
+                          : settings?.nagad_number) || "নম্বর শীঘ্রই জানানো হবে"}
+                      </strong>
+                    </p>
+                    <p>টাকা পাঠানোর পর নিচে তথ্য দিন:</p>
+                    <label>
+                      যে নম্বর থেকে পাঠিয়েছেন *
+                      <input
+                        type="tel"
+                        value={trx.sender}
+                        onChange={(e) => setTrx({ ...trx, sender: e.target.value })}
+                        placeholder="01XXXXXXXXX"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        name="sender-number"
+                      />
+                    </label>
+                    <label>
+                      Transaction ID (TrxID) *
+                      <input
+                        autoComplete="off"
+                        name="trx-id"
+                        value={trx.trxId}
+                        onChange={(e) => setTrx({ ...trx, trxId: e.target.value })}
+                        placeholder="যেমন 9HX7K2LMNP"
+                      />
+                    </label>
+                    {formError && <p className="form-error">{formError}</p>}
+                    <button
+                      className="checkout-btn"
+                      disabled={placing}
+                      onClick={() => void sendTrx()}
+                    >
+                      {placing ? "জমা হচ্ছে..." : "TrxID জমা দিন"}
+                    </button>
+                    <button className="text-btn" onClick={closeCart}>
+                      পরে দেব
+                    </button>
+                  </div>
+                )}
+                {(paymentMethod === "cod" || trxDone) && (
+                  <button className="primary-btn dark" onClick={closeCart}>
+                    ঠিক আছে
+                  </button>
+                )}
+              </div>
+            ) : cartLines.length === 0 ? (
               <div className="empty-cart">
                 <ShoppingCart size={40} />
                 <p>আপনার কার্ট এখন খালি।</p>
@@ -545,6 +904,28 @@ function App() {
                       <strong>{taka(pricedTotal)}</strong>
                     </div>
                   )}
+                  {isConfigured && settings && settings.delivery_charge > 0 && (
+                    <div>
+                      <span>ডেলিভারি চার্জ</span>
+                      <strong>{taka(settings.delivery_charge)}</strong>
+                    </div>
+                  )}
+                  {hasPriced && (
+                    <div className="grand-total">
+                      <span>সর্বমোট{hasUnpriced ? " (দাম দেওয়া পণ্য + ডেলিভারি)" : ""}</span>
+                      <strong>
+                        {taka(
+                          pricedTotal +
+                            (isConfigured && settings
+                              ? settings.delivery_charge
+                              : 0),
+                        )}
+                      </strong>
+                    </div>
+                  )}
+                  {!catalogLoaded && isConfigured && (
+                    <p>পণ্যের তথ্য আনা হচ্ছে...</p>
+                  )}
                   {hasUnpriced && (
                     <p>কিছু পণ্যের দাম দেওয়া নেই — অর্ডারের সময় দাম জানানো হবে।</p>
                   )}
@@ -557,13 +938,16 @@ function App() {
                   className="checkout-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    sendOrder();
+                    if (isConfigured) void placeOnlineOrder();
+                    else sendOrder();
                   }}
                 >
                   <h4>অর্ডারের তথ্য</h4>
                   <label>
                     আপনার নাম *
                     <input
+                      autoComplete="name"
+                      name="name"
                       value={checkout.name}
                       onChange={(e) =>
                         setCheckout({ ...checkout, name: e.target.value })
@@ -574,6 +958,9 @@ function App() {
                   <label>
                     মোবাইল নম্বর *
                     <input
+                      type="tel"
+                      autoComplete="tel"
+                      name="phone"
                       value={checkout.phone}
                       onChange={(e) =>
                         setCheckout({ ...checkout, phone: e.target.value })
@@ -585,6 +972,8 @@ function App() {
                   <label>
                     ঠিকানা *
                     <input
+                      autoComplete="street-address"
+                      name="address"
                       value={checkout.address}
                       onChange={(e) =>
                         setCheckout({ ...checkout, address: e.target.value })
@@ -602,8 +991,71 @@ function App() {
                       placeholder="কিছু বলতে চাইলে লিখুন"
                     />
                   </label>
+                  {isConfigured && (
+                    <fieldset className="payment-choice">
+                      <legend>পেমেন্টের মাধ্যম</legend>
+                      {(["bkash", "nagad", "cod"] as PaymentMethod[]).map(
+                        (m) => {
+                          const disabled = paymentOptionDisabled(m);
+                          return (
+                            <label
+                              key={m}
+                              className={`check-label${disabled ? " option-disabled" : ""}`}
+                            >
+                              <input
+                                type="radio"
+                                name="payment-method"
+                                checked={paymentMethod === m}
+                                disabled={disabled}
+                                onChange={() => setPaymentMethod(m)}
+                              />
+                              {paymentMethodLabel[m]}
+                              {m === "bkash" && settings?.bkash_number
+                                ? ` (${settings.bkash_number})`
+                                : ""}
+                              {m === "nagad" && settings?.nagad_number
+                                ? ` (${settings.nagad_number})`
+                                : ""}
+                              {m === "bkash" && !bkashReady
+                                ? " — নম্বর এখনো বসানো হয়নি"
+                                : ""}
+                              {m === "nagad" && !nagadReady
+                                ? " — নম্বর এখনো বসানো হয়নি"
+                                : ""}
+                            </label>
+                          );
+                        },
+                      )}
+                      {hasUnpriced && (
+                        <p className="payment-note">
+                          কার্টে দাম ছাড়া পণ্য আছে, তাই বিকাশ/নগদে অর্ডার করা
+                          যাবে না। ক্যাশ অন ডেলিভারি বা WhatsApp-এ অর্ডার করুন।
+                        </p>
+                      )}
+                      {paymentMethod !== "cod" && (
+                        <p className="payment-note">
+                          অর্ডার করার পর টাকা পাঠিয়ে TrxID জমা দিতে হবে। আমরা
+                          যাচাই করে অর্ডার নিশ্চিত করব।
+                        </p>
+                      )}
+                    </fieldset>
+                  )}
                   {formError && <p className="form-error">{formError}</p>}
-                  <button type="submit" className="checkout-btn">
+                  {isConfigured && (
+                    <button
+                      type="submit"
+                      className="checkout-btn"
+                      disabled={placing}
+                    >
+                      {placing ? "অর্ডার হচ্ছে..." : "অর্ডার করুন"}{" "}
+                      <ArrowRight size={17} />
+                    </button>
+                  )}
+                  <button
+                    type={isConfigured ? "button" : "submit"}
+                    className={isConfigured ? "messenger-checkout" : "checkout-btn"}
+                    onClick={isConfigured ? sendOrder : undefined}
+                  >
                     WhatsApp-এ অর্ডার করুন <ArrowRight size={17} />
                   </button>
                   <button
@@ -656,7 +1108,7 @@ function App() {
                     {detailQty} {selected.unit}
                   </span>
                   <button
-                    onClick={() => setDetailQty(detailQty + 1)}
+                    onClick={() => setDetailQty(Math.min(100, detailQty + 1))}
                     aria-label="পরিমাণ বাড়ান"
                   >
                     <Plus size={16} />
@@ -664,13 +1116,15 @@ function App() {
                 </div>
                 <button
                   className="checkout-btn"
+                  disabled={selected.inStock === false}
                   onClick={() => {
                     addToCart(selected.id, detailQty);
                     setSelected(null);
                     setCartOpen(true);
                   }}
                 >
-                  <ShoppingCart size={18} /> কার্টে যোগ করুন
+                  <ShoppingCart size={18} />{" "}
+                  {selected.inStock === false ? "Stock নেই" : "কার্টে যোগ করুন"}
                 </button>
               </div>
               <button
